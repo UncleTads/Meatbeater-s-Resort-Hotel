@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meatbeater's Resort Hotel</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --gold: #d4af37;
+            --dark: #121212;
+            --glass: rgba(18, 18, 18, 0.90);
+            --border: rgba(212, 175, 55, 0.4);
+            --light-bg: rgba(255, 255, 255, 0.05);
+            --success: #28a745;
+            --danger: #dc3545;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--dark); color: #fff; overflow-x: hidden; }
+
+        /* Notification Banner Styling */
+        #notification-banner {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            z-index: 2000;
+            display: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            animation: slideIn 0.3s ease-in-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+
+        /* Page Views Navigation Control */
+        .page-view { display: none; min-height: 100vh; padding: 2rem 5%; background-size: cover; background-position: center; position: relative; }
+        .page-view.active { display: block; }
+
+        .overlay { position: absolute; top:0; left:0; right:0; bottom:0; background: rgba(0,0,0,0.85); z-index: 1; }
+        .content { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; }
+
+        /* Navigation Bar */
+        nav { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 1rem; margin-bottom: 2rem; }
+        .logo { font-size: 1.8rem; font-weight: bold; color: var(--gold); cursor: pointer; }
+        .auth-buttons { display: flex; gap: 1rem; }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: 1px solid var(--gold);
+            background: transparent;
+            color: var(--gold);
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+        }
+
+        .btn:hover, .btn-primary { background: var(--gold); color: var(--dark); }
+
+        /* Core Ops Interactive Cards / Buttons */
+        .core-op-btn {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            padding: 2rem;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            cursor: pointer;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+            text-align: left;
+            color: #fff;
+        }
+
+        .core-op-btn:hover {
+            transform: translateY(-5px);
+            border-color: var(--gold);
+            box-shadow: 0 10px 20px rgba(212, 175, 55, 0.2);
+        }
+
+        .core-op-btn h3 { color: var(--gold); margin-bottom: 0.75rem; display: flex; align-items: center; gap: 0.5rem; font-size: 1.3rem; }
+
+        /* Grid Layouts */
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2rem; }
+        .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 2rem; }
+
+        .dash-card {
+            background: var(--glass);
+            border: 1px solid var(--border);
+            padding: 2rem;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            margin-bottom: 1.5rem;
+        }
+
+        .dash-card h3 { color: var(--gold); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+
+        /* Forms & Inputs */
+        form { display: flex; flex-direction: column; gap: 1rem; }
+        input, select, textarea { padding: 0.75rem; background: var(--light-bg); border: 1px solid var(--border); color: #fff; border-radius: 4px; }
+        input:focus, select:focus { outline: 1px solid var(--gold); }
+        label { color: var(--gold); font-weight: 600; }
+
+        /* Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--gold); }
+
+        /* Modals */
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.85); z-index: 1000; justify-content: center; align-items: center; }
+        .modal-content { background: var(--dark); border: 1px solid var(--gold); padding: 2.5rem; width: 100%; max-width: 500px; border-radius: 8px; position: relative; }
+        .close-btn { position: absolute; top: 1rem; right: 1rem; color: var(--gold); cursor: pointer; font-size: 1.5rem; }
+
+        /* Checkbox lists */
+        .checkbox-group { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
+        .checkbox-item { display: flex; align-items: center; gap: 0.5rem; }
+
+        .price-badge { background: var(--gold); color: var(--dark); padding: 0.2rem 0.5rem; border-radius: 4px; font-weight: bold; margin-left: auto; }
+        .nav-footer { display: flex; justify-content: space-between; margin-top: 2rem; border-top: 1px solid var(--border); padding-top: 1.5rem; }
+        
+        /* Background Images */
+        #page-welcome { background-image: url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1920&q=80'); }
+        #page-about { background-image: url('https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1920&q=80'); }
+        #page-express-checkin { background-image: url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1920&q=80'); }
+        #page-housekeeping { background-image: url('https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1920&q=80'); }
+        #page-billing { background-image: url('https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?auto=format&fit=crop&w=1920&q=80'); }
+        #page-management { background-image: url('https://images.unsplash.com/photo-1551882547-ff40c63fe5fa?auto=format&fit=crop&w=1920&q=80'); }
+        #page-sales { background-image: url('https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=1920&q=80'); }
+        #page-core-ops { background-image: url('https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1920&q=80'); }
+        #page-calendar { background-image: url('https://images.unsplash.com/photo-1506059612708-99d6c258160e?auto=format&fit=crop&w=1920&q=80'); }
+        #page-reservations { background-image: url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=1920&q=80'); }
+        #page-trip-accounts { background-image: url('https://images.unsplash.com/photo-1559526324-4b87b5e36e44?auto=format&fit=crop&w=1920&q=80'); }
+    </style>
+</head>
+<body>
+
+    <!-- Dynamic System Notification Popup -->
+    <div id="notification-banner"></div>
+
+    <!-- 1. WELCOME PAGE -->
+    <div id="page-welcome" class="page-view active">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo"><i class="fa-solid fa-hotel"></i> MEATBEATER'S RESORT</div>
+                <div class="auth-buttons">
+                    <button class="btn" onclick="openModal('staffModal')">Staff Login</button>
+                    <button class="btn btn-primary" onclick="openModal('guestModal')">Create Account</button>
+                    <button class="btn" onclick="openModal('signInModal')">Sign In</button>
+                </div>
+            </nav>
+
+            <div style="text-align: center; margin-top: 3rem; margin-bottom: 3rem;">
+                <h1 style="font-size: 3.5rem; color: var(--gold); margin-bottom: 1rem;">Welcome to Meatbeater's Resort Hotel</h1>
+                <p style="font-size: 1.2rem; margin-bottom: 2rem;">Experience pure luxury and corporate excellence.</p>
+                <div style="display: flex; justify-content: center; gap: 1rem;">
+                    <button class="btn btn-primary" onclick="navigateTo('page-about')">View About Us & Owner Details</button>
+                    <button class="btn" onclick="navigateTo('page-calendar')">View Bookings Calendar</button>
+                </div>
+            </div>
+
+            <!-- CORE OPERATIONS BUTTONS -->
+            <div style="margin-top: 3rem;">
+                <h2 style="color: var(--gold); margin-bottom: 1.5rem;">Core Operations Portals</h2>
+                <div class="grid-3">
+                    <div class="core-op-btn" onclick="navigateTo('page-express-checkin')">
+                        <h3><i class="fa-solid fa-plane-arrival"></i> Express Check-In</h3>
+                        <p>Track guest arrivals, originating countries, assigned drivers, and departing guest schedules.</p>
+                        <span class="btn btn-primary" style="margin-top: 1rem; display: inline-block;">Open Portal &rarr;</span>
+                    </div>
+
+                    <div class="core-op-btn" onclick="navigateTo('page-housekeeping')">
+                        <h3><i class="fa-solid fa-broom"></i> Room Housekeeping</h3>
+                        <p>View list of staff workers, allocated room cleaning tasks, and real-time maintenance statuses.</p>
+                        <span class="btn btn-primary" style="margin-top: 1rem; display: inline-block;">Open Portal &rarr;</span>
+                    </div>
+
+                    <div class="core-op-btn" onclick="navigateTo('page-billing')">
+                        <h3><i class="fa-solid fa-cash-register"></i> Instant Billing</h3>
+                        <p>Monitor departmental money generation workflows, cheque flows, and monthly profit reports.</p>
+                        <span class="btn btn-primary" style="margin-top: 1rem; display: inline-block;">Open Portal &rarr;</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CORE OPS FEATURE 1: EXPRESS CHECK-IN -->
+    <div id="page-express-checkin" class="page-view">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo" onclick="navigateTo('page-welcome')"><i class="fa-solid fa-hotel"></i> MEATBEATER'S RESORT</div>
+                <button class="btn" onclick="navigateTo('page-welcome')">Back to Welcome Page</button>
+            </nav>
+
+            <h2><i class="fa-solid fa-plane-arrival"></i> Guest Logistics & Express Check-In</h2>
+
+            <div class="dash-card">
+                <h3><i class="fa-solid fa-plane-landing"></i> Arriving Clients & Pickup Logistics</h3>
+                <table>
+                    <thead>
+                        <tr><th>Guest Name</th><th>Originating Country</th><th>Arrival Location</th><th>Assigned Driver</th><th>Vehicle Plate</th><th>Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Michael Scott</td><td>USA</td><td>Victoria Falls Intl Airport</td><td>Blessing Ndlovu</td><td>Toyota Fortuner (ABG-4901)</td><td><span style="color: #ffc107;">En Route</span></td></tr>
+                        <tr><td>Elena Rostova</td><td>Russia</td><td>Harare Intl Airport</td><td>Farai Zhou</td><td>Mercedes V-Class (AEB-1102)</td><td><span style="color: #28a745;">Landed</span></td></tr>
+                        <tr><td>David Zhang</td><td>China</td><td>Bulawayo Airport</td><td>Blessing Ndlovu</td><td>Toyota Fortuner (ABG-4901)</td><td><span style="color: #28a745;">Arrived at Hotel</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="dash-card">
+                <h3><i class="fa-solid fa-plane-departure"></i> Departing Clients Schedule</h3>
+                <table>
+                    <thead>
+                        <tr><th>Guest Name</th><th>Destination Country</th><th>Departure Time</th><th>Drop-off Point</th><th>Transfer Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Sarah Jenkins</td><td>United Kingdom</td><td>14:30 PM</td><td>Victoria Falls Intl Airport</td><td><span style="color: #28a745;">Ready for Pickup</span></td></tr>
+                        <tr><td>Hans Muller</td><td>Germany</td><td>18:00 PM</td><td>Harare Intl Airport</td><td><span style="color: #ffc107;">Folio Settled</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- CORE OPS FEATURE 2: ROOM HOUSEKEEPING -->
+    <div id="page-housekeeping" class="page-view">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo" onclick="navigateTo('page-welcome')"><i class="fa-solid fa-hotel"></i> MEATBEATER'S RESORT</div>
+                <button class="btn" onclick="navigateTo('page-welcome')">Back to Welcome Page</button>
+            </nav>
+
+            <h2><i class="fa-solid fa-broom"></i> Housekeeping Staff & Active Duty Schedule</h2>
+
+            <div class="dash-card">
+                <h3><i class="fa-solid fa-list-check"></i> Worker Duty & Task Allocation</h3>
+                <table>
+                    <thead>
+                        <tr><th>Staff Member</th><th>Allocated Zone / Room</th><th>Type of Work Being Done</th><th>Current Status</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Kudzai Moyo</td><td>Deluxe Suites 101 - 105</td><td>Deep Sanitization & Linen Replacement</td><td><span style="color: #28a745;">In Progress</span></td></tr>
+                        <tr><td>Chipo Musarurwa</td><td>Executive Villas 001 - 003</td><td>Poolside Cleaning & Minibar Restock</td><td><span style="color: #28a745;">In Progress</span></td></tr>
+                        <tr><td>Tinashe Chitepo</td><td>Main Dining Hall</td><td>Floor Polishing & Table Sanitization</td><td><span style="color: #dc3545;">On Break</span></td></tr>
+                        <tr><td>Tariro Hove</td><td>Penthouse 501</td><td>VIP Guest Prep & Flower Decoration</td><td><span style="color: #28a745;">Completed</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- CORE OPS FEATURE 3: INSTANT BILLING -->
+    <div id="page-billing" class="page-view">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo" onclick="navigateTo('page-welcome')"><i class="fa-solid fa-hotel"></i> MEATBEATER'S RESORT</div>
+                <button class="btn" onclick="navigateTo('page-welcome')">Back to Welcome Page</button>
+            </nav>
+
+            <h2><i class="fa-solid fa-cash-register"></i> Departmental Billing & Financial Analytics</h2>
+
+            <div class="grid-2">
+                <div class="dash-card">
+                    <h3><i class="fa-solid fa-money-bill-transfer"></i> Revenue & Cheque Processing Workflow</h3>
+                    <ul style="line-height: 1.8; list-style-position: inside;">
+                        <li><strong>1. Folio Generation:</strong> Automatic logging of Room, F&B, and Tour charges.</li>
+                        <li><strong>2. Payment Verification:</strong> Encrypted gateway handling CC, Crypto, and Wire transfers.</li>
+                        <li><strong>3. Cheque & Voucher Audit:</strong> Internal treasury clearance for corporate cheques within 24 hours.</li>
+                        <li><strong>4. Automatic Ledger Sync:</strong> Funds distributed directly into departmental profit logs.</li>
+                    </ul>
+                </div>
+
+                <div class="dash-card">
+                    <h3><i class="fa-solid fa-chart-line"></i> Monthly Departmental Profits (USD)</h3>
+                    <table>
+                        <thead>
+                            <tr><th>Department</th><th>Monthly Revenue</th><th>Monthly Net Profit</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td>Accommodation & Suites</td><td>$145,000</td><td><span style="color: #28a745;">$98,000</span></td></tr>
+                            <tr><td>Food & Beverages (F&B)</td><td>$62,000</td><td><span style="color: #28a745;">$34,500</span></td></tr>
+                            <tr><td>Tours & Excursions</td><td>$38,000</td><td><span style="color: #28a745;">$22,100</span></td></tr>
+                            <tr><td>Spa & Wellness</td><td>$19,500</td><td><span style="color: #28a745;">$12,000</span></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABOUT PAGE (OWNER IMAGE UPDATED & PERSISTENT) -->
+    <div id="page-about" class="page-view">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo" onclick="navigateTo('page-welcome')"><i class="fa-solid fa-hotel"></i> MEATBEATER'S RESORT</div>
+                <button class="btn" onclick="navigateTo('page-welcome')">Back to Home</button>
+            </nav>
+
+            <h2 style="margin-bottom: 2rem;">About Meatbeater's Resort Hotel</h2>
+            <div class="dash-card" style="display: flex; gap: 2rem; align-items: center; flex-wrap: wrap;">
+                <div style="width: 220px; height: 280px; border-radius: 8px; border: 2px solid var(--gold); overflow: hidden; background: var(--dark); display: flex; justify-content: center; align-items: center;">
+                    <img id="owner-image" src="owner.jpg" alt="Tadiwa B Mashingaidze" style="width:100%; height:100%; object-fit:cover;" onerror="handleImageError(this)">
+                </div>
+                <div style="flex: 1; min-width: 280px;">
+                    <h3 style="font-size: 2rem;">Business Tycoon: Tadiwa B Mashingaidze</h3>
+                    <p style="margin: 1rem 0; line-height: 1.6;">
+                        Meatbeater's Resort Hotel was established under the visionary leadership of Mr. Tadiwa B Mashingaidze. Designed as an icon of world-class hospitality, the hotel integrates modern enterprise systems, high-tier dining, and unmatched relaxation.
+                    </p>
+                    <p style="margin-bottom: 0.5rem;"><i class="fa-solid fa-envelope" style="color: var(--gold);"></i> <strong>Email:</strong> tadiwamashingaidze4@meatbeater resort hotel.com</p>
+                    <p><i class="fa-solid fa-phone" style="color: var(--gold);"></i> <strong>Contact:</strong> +263 789 653 359</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BOOKINGS CALENDAR PAGE (WITH 40 RESERVATION DETAILS) -->
+    <div id="page-calendar" class="page-view">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo" onclick="navigateTo('page-welcome')"><i class="fa-solid fa-hotel"></i> MEATBEATER'S RESORT</div>
+                <button class="btn" onclick="navigateTo('page-welcome')">Back to Home</button>
+            </nav>
+
+            <h2><i class="fa-solid fa-calendar-days"></i> Existing Reservations Calendar (40 Bookings Logged)</h2>
+            <div class="dash-card" style="max-height: 650px; overflow-y: auto;">
+                <p style="margin-bottom: 1rem;">Live feed of scheduled reservations across standard rooms, deluxe suites, and luxury villas:</p>
+                <table>
+                    <thead>
+                        <tr><th>Date</th><th>Room / Suite Reserved</th><th>Guest Name</th><th>Status</th></tr>
+                    </thead>
+                    <tbody id="calendarTableBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHASE 1: STAFF MANAGEMENT PAGE -->
+    <div id="page-management" class="page-view">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo"><i class="fa-solid fa-shield-halved"></i> STAFF PORTAL: Phase 1</div>
+                <button class="btn" onclick="navigateTo('page-welcome')">Logout</button>
+            </nav>
+
+            <h2>Phase 1: Management and Safety</h2>
+            <div class="grid-3">
+                <div class="dash-card">
+                    <h3><i class="fa-solid fa-users"></i> Guest CRM</h3>
+                    <p>Track history, guest profiles, preferences, and security checks.</p>
+                </div>
+                <div class="dash-card">
+                    <h3><i class="fa-solid fa-chart-line"></i> Analytics Dashboard</h3>
+                    <p>Monitor occupancy rates, daily yield metrics, and financial records.</p>
+                </div>
+                <div class="dash-card">
+                    <h3><i class="fa-solid fa-lock"></i> Cloud Security</h3>
+                    <p>Encrypted database safeguarding card payments and identification files.</p>
+                </div>
+            </div>
+
+            <div class="dash-card">
+                <h3><i class="fa-solid fa-id-badge"></i> Staff Roster, Duty Schedules & Status</h3>
+                <table>
+                    <thead>
+                        <tr><th>Staff Name</th><th>Role</th><th>Status</th><th>Assigned Vehicle / Duty</th><th>Daily Schedule</th></tr>
+                    </thead>
+                    <tbody id="staffRosterBody">
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="nav-footer">
+                <div></div>
+                <button class="btn btn-primary" onclick="navigateTo('page-sales')">Next: Distribution & Sales <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHASE 2: DISTRIBUTION AND SALES PAGE -->
+    <div id="page-sales" class="page-view">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo"><i class="fa-solid fa-chart-line"></i> STAFF PORTAL: Phase 2</div>
+                <button class="btn" onclick="navigateTo('page-welcome')">Logout</button>
+            </nav>
+
+            <h2>Phase 2: Distribution and Sales</h2>
+            <div class="grid-3">
+                <div class="dash-card">
+                    <h3><i class="fa-solid fa-network-wired"></i> Channel Manager</h3>
+                    <p>Real-time synchronization across OTAs to prevent overbooking.</p>
+                </div>
+                <div class="dash-card">
+                    <h3><i class="fa-solid fa-calendar-check"></i> Booking Engine</h3>
+                    <p>Direct portal reservations without third-party commission fees.</p>
+                </div>
+                <div class="dash-card">
+                    <h3><i class="fa-solid fa-sack-dollar"></i> Revenue Tools</h3>
+                    <p>Automated price updates tied to local seasonal demand algorithms.</p>
+                </div>
+            </div>
+
+            <div class="nav-footer">
+                <button class="btn" onclick="navigateTo('page-management')"><i class="fa-solid fa-arrow-left"></i> Previous: Management & Safety</button>
+                <button class="btn btn-primary" onclick="navigateTo('page-core-ops')">Next: Records of Core Operations <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PHASE 3: RECORDS OF CORE OPERATIONS PAGE -->
+    <div id="page-core-ops" class="page-view">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo"><i class="fa-solid fa-concierge-bell"></i> STAFF PORTAL: Phase 3</div>
+                <button class="btn" onclick="navigateTo('page-welcome')">Logout</button>
+            </nav>
+
+            <h2>Phase 3: Records of Core Operations</h2>
+            <div class="dash-card">
+                <h3><i class="fa-solid fa-folder-open"></i> Live Operational Audit Records</h3>
+                <p>Add and view dynamic operation logs below:</p>
+                <form id="addOpLogForm" style="margin-top: 1rem;">
+                    <div style="display: flex; gap: 1rem;">
+                        <input type="text" id="logDept" placeholder="Department (e.g. Front Desk)" required>
+                        <input type="text" id="logAction" placeholder="Action / Incident Logged" style="flex:1;" required>
+                        <button type="submit" class="btn btn-primary">Add Record</button>
+                    </div>
+                </form>
+                <table>
+                    <thead>
+                        <tr><th>Department</th><th>Record Details</th><th>Timestamp</th></tr>
+                    </thead>
+                    <tbody id="opLogsTable">
+                        <tr><td>Housekeeping</td><td>Suite 102 deep cleaned and inspected.</td><td>09:30 AM</td></tr>
+                        <tr><td>Front Desk</td><td>Guest checkout processed for Room 204.</td><td>10:15 AM</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="nav-footer">
+                <button class="btn" onclick="navigateTo('page-sales')"><i class="fa-solid fa-arrow-left"></i> Previous: Distribution & Sales</button>
+                <button class="btn btn-primary" onclick="navigateTo('page-welcome')">Return to Home Portal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GUEST RESERVATION PAGE -->
+    <div id="page-reservations" class="page-view">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo"><i class="fa-solid fa-concierge-bell"></i> GUEST RESERVATION PORTAL</div>
+                <button class="btn" onclick="navigateTo('page-welcome')">Sign Out</button>
+            </nav>
+
+            <h2>Guest Booking & Activity Setup</h2>
+            <form id="reservationForm">
+                <div class="grid-2">
+                    <div class="dash-card">
+                        <h3>1. Select Room & Stay Duration</h3>
+                        <label>Number of Days:</label>
+                        <input type="number" id="stayDays" min="1" value="1" onchange="calculateTotal()" required>
+
+                        <label style="margin-top: 1rem; display:block;">Select Room Type:</label>
+                        <select id="roomType" onchange="calculateTotal()" required>
+                            <option value="100">Standard Room - $100 / night</option>
+                            <option value="250">Deluxe Suite - $250 / night</option>
+                            <option value="500">Executive Luxury Villa - $500 / night</option>
+                        </select>
+                    </div>
+
+                    <div class="dash-card">
+                        <h3>2. Select Activities</h3>
+                        <div class="checkbox-group">
+                            <label class="checkbox-item"><input type="checkbox" value="50" class="act-check" onchange="calculateTotal()"> Quad Biking <span class="price-badge">$50</span></label>
+                            <label class="checkbox-item"><input type="checkbox" value="120" class="act-check" onchange="calculateTotal()"> Helicopter Resort Tour <span class="price-badge">$120</span></label>
+                            <label class="checkbox-item"><input type="checkbox" value="40" class="act-check" onchange="calculateTotal()"> Spa & Massage Session <span class="price-badge">$40</span></label>
+                            <label class="checkbox-item"><input type="checkbox" value="30" class="act-check" onchange="calculateTotal()"> Sunset Cruise <span class="price-badge">$30</span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dash-card">
+                    <h3>3. Dining Preferences</h3>
+                    <label>Choose Dining Location:</label>
+                    <select id="diningOption" onchange="toggleDiningDetails(); calculateTotal();">
+                        <option value="0">Eat at Resort Dining Hall - Free / Included</option>
+                        <option value="60">Eat Out at External Partner Restaurant - $60 / Meal</option>
+                    </select>
+
+                    <div id="eatOutDetails" style="display: none; margin-top: 1rem;" class="grid-2">
+                        <div>
+                            <label>Pickup Location:</label>
+                            <input type="text" id="pickupPoint" placeholder="Pickup point at resort">
+                            <label style="margin-top: 0.5rem; display:block;">Drop-off Location:</label>
+                            <input type="text" id="dropoffPoint" placeholder="External Restaurant Address">
+                        </div>
+                        <div>
+                            <label>Meal Time Start:</label>
+                            <input type="time" id="mealStart">
+                            <label style="margin-top: 0.5rem; display:block;">Meal Time End:</label>
+                            <input type="time" id="mealEnd">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dash-card">
+                    <h3>4. Choose Payment Gateway (Select up to 2 methods)</h3>
+                    <div class="checkbox-group grid-2">
+                        <label class="checkbox-item"><input type="checkbox" name="payMethod" value="Visa/MasterCard" onchange="limitPaymentSelection(this)"> Visa / MasterCard</label>
+                        <label class="checkbox-item"><input type="checkbox" name="payMethod" value="American Express" onchange="limitPaymentSelection(this)"> American Express</label>
+                        <label class="checkbox-item"><input type="checkbox" name="payMethod" value="EcoCash Mobile" onchange="limitPaymentSelection(this)"> EcoCash / Mobile Money</label>
+                        <label class="checkbox-item"><input type="checkbox" name="payMethod" value="Wire Transfer" onchange="limitPaymentSelection(this)"> Direct Wire Transfer</label>
+                        <label class="checkbox-item"><input type="checkbox" name="payMethod" value="Crypto" onchange="limitPaymentSelection(this)"> Crypto Currency</label>
+                    </div>
+                </div>
+
+                <div class="dash-card" style="text-align: right; background: rgba(212, 175, 55, 0.1);">
+                    <h3 style="font-size: 2rem; justify-content: flex-end;">Total Price: $<span id="totalCost">100</span></h3>
+                    <button type="submit" class="btn btn-primary" style="margin-top: 1rem; font-size: 1.1rem;">Save & View Trip Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- TRIP ACCOUNTS PAGE -->
+    <div id="page-trip-accounts" class="page-view">
+        <div class="overlay"></div>
+        <div class="content">
+            <nav>
+                <div class="logo"><i class="fa-solid fa-route"></i> TRIP ACCOUNT SUMMARY</div>
+                <button class="btn" onclick="navigateTo('page-welcome')">Sign Out</button>
+            </nav>
+
+            <h2>Your Allocated Trip Details</h2>
+            <div class="dash-card">
+                <h3><i class="fa-solid fa-car"></i> Assigned Driver & Vehicle Details</h3>
+                <p><strong>Allocated Driver:</strong> <span id="allocatedDriverName">Blessing Ndlovu</span></p>
+                <p><strong>Vehicle & License Plate:</strong> <span id="allocatedVehicle">Toyota Fortuner (ABG-4901)</span></p>
+            </div>
+
+            <div class="dash-card">
+                <h3><i class="fa-solid fa-location-dot"></i> Schedule & Logistics</h3>
+                <p><strong>Pickup Point:</strong> <span id="summaryPickup">Resort Main Gate</span></p>
+                <p><strong>Drop-off Point:</strong> <span id="summaryDrop">Resort Dining Hall</span></p>
+                <p><strong>Boarding Time:</strong> <span id="summaryTime">12:30 PM</span></p>
+                <p><strong>Selected Activities & Room:</strong> <span id="summaryActivities">Standard Room</span></p>
+                <p style="font-size: 1.4rem; color: var(--gold); margin-top: 1rem;"><strong>Grand Total Billed:</strong> $<span id="summaryPrice">0</span></p>
+            </div>
+
+            <button class="btn btn-primary" onclick="showNotification('Trip itinerary confirmed! Welcome to Meatbeater\'s Resort.', 'success'); navigateTo('page-welcome');">Confirm & Complete</button>
+        </div>
+    </div>
+
+    <!-- MODALS -->
+    <div id="staffModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('staffModal')">&times;</span>
+            <h3>Staff Login</h3>
+            <form id="staffLoginForm">
+                <input type="text" id="staffUser" placeholder="Username (Admin)" required>
+                <input type="password" id="staffPass" placeholder="Password (MTB08)" required>
+                <button type="submit" class="btn btn-primary">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="guestModal" class="modal">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="close-btn" onclick="closeModal('guestModal')">&times;</span>
+            <h3>Create Guest Account</h3>
+            <form id="guestRegisterForm">
+                <div class="grid-2">
+                    <input type="text" id="regUser" placeholder="Username" required>
+                    <input type="text" id="regId" placeholder="National ID" required>
+                    <input type="text" id="regAddress" placeholder="Physical Address" required>
+                    <input type="text" id="regCountry" placeholder="Country" required>
+                    <select id="regGender" required>
+                        <option value="Male">Male</option>
+                        <option value="Female">Female</option>
+                        <option value="Other">Other</option>
+                    </select>
+                    <input type="tel" id="regContact" placeholder="Contact Phone" required>
+                </div>
+                <input type="email" id="regEmail" placeholder="Email Address" required>
+                <input type="password" id="regPass" placeholder="Password" required>
+                <button type="submit" class="btn btn-primary">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="signInModal" class="modal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal('signInModal')">&times;</span>
+            <h3>Guest Sign In</h3>
+            <form id="guestSignInForm">
+                <input type="email" id="loginEmail" placeholder="Email Address" required>
+                <input type="password" id="loginPass" placeholder="Password" required>
+                <button type="submit" class="btn btn-primary">Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Owner Profile Picture Fallback Handler
+        function handleImageError(img) {
+            // High quality executive portrait fallback avatar rendering
+            img.onerror = null;
+            img.src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="220" height="280" viewBox="0 0 220 280"><rect width="220" height="280" fill="%23121212"/><circle cx="110" cy="95" r="45" fill="%23d4af37"/><path d="M 40 240 C 40 170, 180 170, 180 240 Z" fill="%23d4af37"/><text x="110" y="265" font-family="Arial" font-size="12" fill="%23ffffff" text-anchor="middle">Tadiwa B Mashingaidze</text></svg>';
+        }
+
+        // System Banner Notification Function
+        function showNotification(message, type = 'success') {
+            const banner = document.getElementById('notification-banner');
+            banner.textContent = message;
+            banner.style.backgroundColor = type === 'success' ? 'var(--success)' : 'var(--danger)';
+            banner.style.display = 'block';
+
+            setTimeout(() => {
+                banner.style.display = 'none';
+            }, 4000);
+        }
+
+        function navigateTo(pageId) {
+            document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            window.scrollTo(0, 0);
+
+            if (pageId === 'page-calendar') loadCalendar();
+        }
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        function calculateTotal() {
+            const days = parseInt(document.getElementById('stayDays').value) || 1;
+            const roomRate = parseInt(document.getElementById('roomType').value) || 0;
+            const diningRate = parseInt(document.getElementById('diningOption').value) || 0;
+
+            let activityTotal = 0;
+            document.querySelectorAll('.act-check:checked').forEach(c => {
+                activityTotal += parseInt(c.value);
+            });
+
+            const total = (roomRate * days) + activityTotal + (diningRate * days);
+            document.getElementById('totalCost').textContent = total;
+        }
+
+        function toggleDiningDetails() {
+            const val = document.getElementById('diningOption').value;
+            document.getElementById('eatOutDetails').style.display = val === "60" ? "grid" : "none";
+        }
+
+        function limitPaymentSelection(checkbox) {
+            const checked = document.querySelectorAll('input[name="payMethod"]:checked');
+            if (checked.length > 2) {
+                checkbox.checked = false;
+                showNotification('You can select a maximum of 2 payment methods.', 'error');
+            }
+        }
+
+        // 40 PRE-POPULATED BOOKING CALENDAR ENTRIES
+        const static40Bookings = [
+            { date: "2026-08-01", room: "Deluxe Suite 101", guest: "Michael Scott", status: "Confirmed" },
+            { date: "2026-08-01", room: "Standard Room 204", guest: "Pam Beesly", status: "Checked In" },
+            { date: "2026-08-02", room: "Executive Villa 001", guest: "Elena Rostova", status: "Confirmed" },
+            { date: "2026-08-02", room: "Penthouse Suite 501", guest: "David Zhang", status: "Checked In" },
+            { date: "2026-08-03", room: "Standard Room 102", guest: "Sarah Jenkins", status: "Confirmed" },
+            { date: "2026-08-03", room: "Deluxe Suite 105", guest: "Hans Muller", status: "Checked Out" },
+            { date: "2026-08-04", room: "Executive Villa 002", guest: "Tariro Moyo", status: "Confirmed" },
+            { date: "2026-08-04", room: "Standard Room 108", guest: "John Smith", status: "Confirmed" },
+            { date: "2026-08-05", room: "Deluxe Suite 201", guest: "Alice Johnson", status: "Checked In" },
+            { date: "2026-08-05", room: "Penthouse Suite 502", guest: "Robert Vance", status: "Confirmed" },
+            { date: "2026-08-06", room: "Standard Room 203", guest: "Angela Martin", status: "Checked Out" },
+            { date: "2026-08-06", room: "Executive Villa 003", guest: "Oscar Martinez", status: "Confirmed" },
+            { date: "2026-08-07", room: "Deluxe Suite 202", guest: "Kevin Malone", status: "Confirmed" },
+            { date: "2026-08-07", room: "Standard Room 104", guest: "Jim Halpert", status: "Checked In" },
+            { date: "2026-08-08", room: "Penthouse Suite 503", guest: "Dwight Schrute", status: "Confirmed" },
+            { date: "2026-08-08", room: "Deluxe Suite 205", guest: "Stanley Hudson", status: "Confirmed" },
+            { date: "2026-08-09", room: "Standard Room 106", guest: "Phyllis Vance", status: "Checked Out" },
+            { date: "2026-08-09", room: "Executive Villa 004", guest: "Meredith Palmer", status: "Confirmed" },
+            { date: "2026-08-10", room: "Deluxe Suite 301", guest: "Creed Bratton", status: "Confirmed" },
+            { date: "2026-08-10", room: "Standard Room 208", guest: "Ryan Howard", status: "Checked In" },
+            { date: "2026-08-11", room: "Penthouse Suite 504", guest: "Kelly Kapoor", status: "Confirmed" },
+            { date: "2026-08-11", room: "Deluxe Suite 302", guest: "Toby Flenderson", status: "Confirmed" },
+            { date: "2026-08-12", room: "Standard Room 110", guest: "Darryl Philbin", status: "Checked Out" },
+            { date: "2026-08-12", room: "Executive Villa 005", guest: "Erin Hannon", status: "Confirmed" },
+            { date: "2026-08-13", room: "Deluxe Suite 303", guest: "Gabe Lewis", status: "Confirmed" },
+            { date: "2026-08-13", room: "Standard Room 210", guest: "Andy Bernard", status: "Checked In" },
+            { date: "2026-08-14", room: "Penthouse Suite 505", guest: "Jan Levinson", status: "Confirmed" },
+            { date: "2026-08-14", room: "Deluxe Suite 304", guest: "Roy Anderson", status: "Confirmed" },
+            { date: "2026-08-15", room: "Standard Room 112", guest: "Karen Filippelli", status: "Checked Out" },
+            { date: "2026-08-15", room: "Executive Villa 006", guest: "David Wallace", status: "Confirmed" },
+            { date: "2026-08-16", room: "Deluxe Suite 305", guest: "Holly Flax", status: "Confirmed" },
+            { date: "2026-08-16", room: "Standard Room 212", guest: "Charles Miner", status: "Checked In" },
+            { date: "2026-08-17", room: "Penthouse Suite 506", guest: "Jo Bennett", status: "Confirmed" },
+            { date: "2026-08-17", room: "Deluxe Suite 401", guest: "Deangelo Vickers", status: "Confirmed" },
+            { date: "2026-08-18", room: "Standard Room 114", guest: "Robert California", status: "Checked Out" },
+            { date: "2026-08-18", room: "Executive Villa 007", guest: "Nelly Bertram", status: "Confirmed" },
+            { date: "2026-08-19", room: "Deluxe Suite 402", guest: "Clark Green", status: "Confirmed" },
+            { date: "2026-08-19", room: "Standard Room 214", guest: "Pete Miller", status: "Checked In" },
+            { date: "2026-08-20", room: "Penthouse Suite 507", guest: "Cathy Simms", status: "Confirmed" },
+            { date: "2026-08-20", room: "Deluxe Suite 403", guest: "Danny Cordray", status: "Confirmed" }
+        ];
+
+        // STAFF LOGIN WITH NOTIFICATION & REDIRECT
+        document.getElementById('staffLoginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const res = await fetch('/api/staff-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('staffUser').value,
+                        password: document.getElementById('staffPass').value
+                    })
+                });
+                const data = await res.json();
+                
+                if (data.success) {
+                    showNotification('Staff Login Successful! Directing to Management...', 'success');
+                    closeModal('staffModal');
+                    renderStaffRoster(data.roster);
+                    navigateTo('page-management');
+                } else {
+                    showNotification(data.message || 'Incorrect username or password.', 'error');
+                }
+            } catch (err) {
+                showNotification('Error logging in. Please check backend connection.', 'error');
+            }
+        });
+
+        function renderStaffRoster(roster) {
+            const tbody = document.getElementById('staffRosterBody');
+            tbody.innerHTML = roster.map(s => `
+                <tr>
+                    <td>${s.name}</td>
+                    <td>${s.role}</td>
+                    <td><span style="color:${s.status==='IN'?'#28a745':s.status==='OUT'?'#ffc107':'#dc3545'}">${s.status}</span></td>
+                    <td>${s.vehicle || 'N/A'}</td>
+                    <td>${s.schedule}</td>
+                </tr>
+            `).join('');
+        }
+
+        // GUEST REGISTER WITH NOTIFICATION & REDIRECT
+        document.getElementById('guestRegisterForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                username: document.getElementById('regUser').value,
+                idNumber: document.getElementById('regId').value,
+                address: document.getElementById('regAddress').value,
+                country: document.getElementById('regCountry').value,
+                gender: document.getElementById('regGender').value,
+                contact: document.getElementById('regContact').value,
+                email: document.getElementById('regEmail').value,
+                password: document.getElementById('regPass').value
+            };
+            try {
+                const res = await fetch('/api/guest-register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showNotification('Account Created Successfully! Redirecting to Booking Portal...', 'success');
+                    closeModal('guestModal');
+                    navigateTo('page-reservations');
+                } else {
+                    showNotification(data.message || 'Registration failed. Try again.', 'error');
+                }
+            } catch (err) {
+                showNotification('Error creating account.', 'error');
+            }
+        });
+
+        // GUEST SIGN IN WITH NOTIFICATION & REDIRECT
+        document.getElementById('guestSignInForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const res = await fetch('/api/guest-signin', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('loginEmail').value,
+                        password: document.getElementById('loginPass').value
+                    })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    showNotification('Welcome Back! Redirecting to Booking Portal...', 'success');
+                    closeModal('signInModal');
+                    navigateTo('page-reservations');
+                } else {
+                    showNotification(data.message || 'Incorrect password or email.', 'error');
+                }
+            } catch (err) {
+                showNotification('Error logging in.', 'error');
+            }
+        });
+
+        // RESERVATION SUBMISSION
+        document.getElementById('reservationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const payload = {
+                stayDays: document.getElementById('stayDays').value,
+                roomType: document.getElementById('roomType').options[document.getElementById('roomType').selectedIndex].text,
+                dining: document.getElementById('diningOption').value,
+                pickup: document.getElementById('pickupPoint').value || 'Resort Main Gate',
+                dropoff: document.getElementById('dropoffPoint').value || 'Resort Dining Hall',
+                mealStart: document.getElementById('mealStart').value || '12:00 PM',
+                totalCost: document.getElementById('totalCost').textContent
+            };
+
+            const res = await fetch('/api/save-reservation', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                document.getElementById('allocatedDriverName').textContent = data.allocatedDriver.name;
+                document.getElementById('allocatedVehicle').textContent = data.allocatedDriver.vehicle;
+                document.getElementById('summaryPickup').textContent = payload.pickup;
+                document.getElementById('summaryDrop').textContent = payload.dropoff;
+                document.getElementById('summaryTime').textContent = payload.mealStart;
+                document.getElementById('summaryActivities').textContent = payload.roomType;
+                document.getElementById('summaryPrice').textContent = payload.totalCost;
+
+                showNotification('Reservation Saved!', 'success');
+                navigateTo('page-trip-accounts');
+            }
+        });
+
+        document.getElementById('addOpLogForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const dept = document.getElementById('logDept').value;
+            const action = document.getElementById('logAction').value;
+            const table = document.getElementById('opLogsTable');
+
+            const row = document.createElement('tr');
+            row.innerHTML = `<td>${dept}</td><td>${action}</td><td>${new Date().toLocaleTimeString()}</td>`;
+            table.appendChild(row);
+
+            document.getElementById('logDept').value = '';
+            document.getElementById('logAction').value = '';
+            showNotification('Operational record added successfully!', 'success');
+        });
+
+        async function loadCalendar() {
+            try {
+                const res = await fetch('/api/bookings');
+                const data = await res.json();
+                
+                const bookingsToRender = (data && data.length > 0) ? data : static40Bookings;
+
+                document.getElementById('calendarTableBody').innerHTML = bookingsToRender.map(b => `
+                    <tr>
+                        <td>${b.date}</td>
+                        <td>${b.room}</td>
+                        <td>${b.guest}</td>
+                        <td><span style="color:${b.status==='Checked Out'?'#ffc107':'#28a745'};">${b.status}</span></td>
+                    </tr>
+                `).join('');
+            } catch (e) {
+                console.error("Calendar load error, loading default 40 items", e);
+                document.getElementById('calendarTableBody').innerHTML = static40Bookings.map(b => `
+                    <tr>
+                        <td>${b.date}</td>
+                        <td>${b.room}</td>
+                        <td>${b.guest}</td>
+                        <td><span style="color:${b.status==='Checked Out'?'#ffc107':'#28a745'};">${b.status}</span></td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // Auto Load Calendar Data on launch
+        window.addEventListener('DOMContentLoaded', loadCalendar);
+    </script>
+</body>
+</html>
